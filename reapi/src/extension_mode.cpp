@@ -107,6 +107,7 @@ const char* ExtensionMode_GetGameInfo(ginfo_t type)
 // ReHLDS hookchains require a chain parameter as first argument
 void ExtHook_SV_ActivateServer(IRehldsHook_SV_ActivateServer* chain, int runPhysics);
 void ExtHook_ED_Free(IRehldsHook_ED_Free* chain, edict_t* ed);
+void ExtHook_SV_InactivateClients(IRehldsHook_SV_InactivateClients* chain);
 
 bool ExtensionMode_Init()
 {
@@ -151,6 +152,15 @@ void ExtensionMode_Shutdown()
 	g_hookManager.Clear();
 	g_messageHookManager.Clear();
 	g_queryFileManager.Clear();
+
+	if (api_cfg.hasVTC()) {
+		g_pVoiceTranscoderApi->OnClientStartSpeak() -= OnClientStartSpeak;
+		g_pVoiceTranscoderApi->OnClientStopSpeak() -= OnClientStopSpeak;
+	}
+
+	if (api_cfg.hasReGameDLL()) {
+		g_ReGameHookchains->InstallGameRules()->unregisterHook(&InstallGameRules);
+	}
 }
 
 void ExtensionMode_RegisterHooks()
@@ -160,6 +170,7 @@ void ExtensionMode_RegisterHooks()
 	{
 		g_RehldsHookchains->SV_ActivateServer()->registerHook(&ExtHook_SV_ActivateServer);
 		g_RehldsHookchains->ED_Free()->registerHook(&ExtHook_ED_Free);
+		g_RehldsHookchains->SV_InactivateClients()->registerHook(&ExtHook_SV_InactivateClients);
 
 		UTIL_ServerPrint("[ReAPI] Registered ReHLDS extension hooks\n");
 	}
@@ -171,6 +182,7 @@ void ExtensionMode_UnregisterHooks()
 	{
 		g_RehldsHookchains->SV_ActivateServer()->unregisterHook(&ExtHook_SV_ActivateServer);
 		g_RehldsHookchains->ED_Free()->unregisterHook(&ExtHook_ED_Free);
+		g_RehldsHookchains->SV_InactivateClients()->unregisterHook(&ExtHook_SV_InactivateClients);
 	}
 }
 
@@ -239,6 +251,19 @@ void ExtHook_ED_Free(IRehldsHook_ED_Free* chain, edict_t* pEdict)
 
 	// Call the next hook in the chain
 	chain->callNext(pEdict);
+}
+
+// Stands in for the Metamod ResetGlobalState restore: restart and reload re-spawn
+// from sv.name, which would otherwise still hold the rh_set_mapname value.
+void ExtHook_SV_InactivateClients(IRehldsHook_SV_InactivateClients* chain)
+{
+	if (g_bMapNameOverridden && g_szMapName[0])
+	{
+		g_RehldsData->SetName(g_szMapName);
+		g_bMapNameOverridden = false;
+	}
+
+	chain->callNext();
 }
 
 #endif // REAPI_NO_METAMOD
