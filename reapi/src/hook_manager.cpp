@@ -1,6 +1,7 @@
 #include "precompiled.h"
 
 CHookManager g_hookManager;
+unsigned int g_hookClearGeneration = 0;
 
 int CHookManager::addHandler(AMX *amx, int func, const char *funcname, int forward, bool post) const
 {
@@ -22,6 +23,7 @@ int CHookManager::addHandler(AMX *amx, int func, const char *funcname, int forwa
 
 void CHookManager::Clear() const
 {
+	g_hookClearGeneration++;
 	m_hooklist.clear();
 }
 

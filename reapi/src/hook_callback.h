@@ -185,6 +185,8 @@ NOINLINE void DLLEXPORT _callVoidForward(hook_t* hook, original_t original, f_ar
 		}
 	}
 
+	const unsigned int generation = g_hookClearGeneration;
+
 	if (hc_state != HC_SUPERCEDE) {
 		g_hookCtx = nullptr;
 		original(std::forward<f_args &&>(args)...);
@@ -192,7 +194,9 @@ NOINLINE void DLLEXPORT _callVoidForward(hook_t* hook, original_t original, f_ar
 		hook->wasCalled = true;
 	}
 
-	if (hc_state != HC_BYPASS)
+	// A map change inside original re-registered the post list for the new map;
+	// those handlers never saw this call's pre phase and its arguments are stale.
+	if (hc_state != HC_BYPASS && generation == g_hookClearGeneration)
 	{
 		for (auto fwd : hook->post)
 		{
@@ -264,6 +268,8 @@ NOINLINE R DLLEXPORT _callForward(hook_t* hook, original_t original, f_args&&...
 		}
 	}
 
+	const unsigned int generation = g_hookClearGeneration;
+
 	if (likely(hc_state != HC_SUPERCEDE))
 	{
 		g_hookCtx = nullptr;
@@ -290,16 +296,20 @@ NOINLINE R DLLEXPORT _callForward(hook_t* hook, original_t original, f_args&&...
 		}
 	}
 
-	for (auto fwd : hook->post)
+	// Same stale-post-list guard as _callVoidForward.
+	if (generation == g_hookClearGeneration)
 	{
-		if (likely(fwd->GetState() == FSTATE_ENABLED))
+		for (auto fwd : hook->post)
 		{
-			hookCtx->SetId(fwd->GetIndex()); // set current handler hook
-			auto ret = g_amxxapi.ExecuteForward(fwd->GetFwdIndex(), std::forward<f_args &&>(args)...);
-			hookCtx->ResetId();
+			if (likely(fwd->GetState() == FSTATE_ENABLED))
+			{
+				hookCtx->SetId(fwd->GetIndex()); // set current handler hook
+				auto ret = g_amxxapi.ExecuteForward(fwd->GetFwdIndex(), std::forward<f_args &&>(args)...);
+				hookCtx->ResetId();
 
-			if (unlikely(ret == HC_BREAK))
-				break;
+				if (unlikely(ret == HC_BREAK))
+					break;
+			}
 		}
 	}
 

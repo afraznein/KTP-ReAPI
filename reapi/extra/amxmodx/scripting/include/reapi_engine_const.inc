@@ -227,6 +227,8 @@ enum EngineFunc
 	* @note             Return HC_SUPERCEDE to cancel the map change
 	* @note             This hooks server_cmd("changelevel ...") and console changelevel commands
 	* @note             For game DLL pfnChangeLevel calls, use RH_PF_changelevel_I
+	* @note             Post handlers do not run when the change goes through: the map, and the
+	*                   plugin's own hooks, are replaced before the call returns. Use a pre handler.
 	*/
 	RH_Host_Changelevel_f,
 
