@@ -88,7 +88,7 @@ These hooks require KTP-ReHLDS and are not available in standard ReAPI. Plugins 
 Called **every frame** while the server is paused. Enables real-time HUD updates (countdown timers, pause status) even with `pausable 0`.
 
 - **Type**: `IVoidHookChain<>` (no parameters, void return)
-- **Frequency**: Every `host_frametime` during pause (~60-1000 Hz)
+- **Frequency**: Every server frame during pause, so at the server's tick rate
 - **Consumer**: KTPMatchHandler - displays live MM:SS pause countdown
 
 ### `RH_SV_Rcon`
@@ -180,7 +180,7 @@ Output: `build/reapi/reapi_ktp_i386.so`
 The build script auto-stages to `KTP DoD Server/serverfiles/dod/addons/ktpamx/modules/`.
 
 **Requirements:**
-- cmake >= 3.10
+- cmake >= 3.5 (`cmake_minimum_required` in `CMakeLists.txt`)
 - GCC >= 4.9.2 with 32-bit multilib (`sudo apt-get install gcc-multilib g++-multilib`)
 
 **Compiler options:**
@@ -197,12 +197,9 @@ The build script auto-stages to `KTP DoD Server/serverfiles/dod/addons/ktpamx/mo
 Output: `msvc/Release/reapi_amxx.dll`
 
 The MSVC project and `reapi/CMakeLists.txt` keep **separate source lists**. A file
-added to one and not the other builds on Linux and fails on Windows —
-`extension_mode.cpp` was missing from the MSVC list from 2025-12-03 until
-2026-08-15. Add new sources to both. The `build-windows` job in
-`.github/workflows/ktp-ci.yml` is what catches it now, and no Windows build has run
-since the fix, so treat the Windows build as repaired-but-unproven until that job
-has gone green once.
+added to one and not the other builds on Linux and fails on Windows (it happened
+to `extension_mode.cpp`). Add new sources to both. The `build-windows` job in
+`.github/workflows/ktp-ci.yml` catches the miss.
 
 ---
 
@@ -251,7 +248,7 @@ pausable 0
 | `reapi/src/dllapi.cpp` | Guard entire file |
 | `reapi/src/h_export.cpp` | Guard `GiveFnptrsToDll` export |
 | `reapi/src/amxxmodule.cpp/h` | Add `PFN_GET_ENGINE_FUNCS`/`PFN_GET_GLOBAL_VARS` |
-| `reapi/src/hook_list.h/cpp` | Add 4 KTP hook entries |
+| `reapi/src/hook_list.h/cpp` | Add the KTP hook entries |
 | `reapi/src/hook_callback.h/cpp` | Add KTP hook callback handlers |
 | `reapi/CMakeLists.txt` | Add `extension_mode.cpp` to sources |
 | `reapi/msvc/reapi.vcxproj` | Add `extension_mode.cpp`/`.h`; `engine_api.cpp` compiles to nothing |
