@@ -261,11 +261,10 @@ void SV_SendResources(IRehldsHook_SV_SendResources *chain, sizebuf_t *msg)
 // KTP-ReHLDS custom hook: Allow HUD updates during pause
 void SV_UpdatePausedHUD(IRehldsHook_SV_UpdatePausedHUD *chain)
 {
-	auto original = []()
+	// The engine anchor is a no-op, but a subscriber registered after reapi still needs the call.
+	auto original = [chain]()
 	{
-		// Never calls chain->callNext. Fine while reapi is the only subscriber
-		// (the engine anchor is a no-op), but a second engine-side subscriber
-		// registered after reapi would be silently dropped.
+		chain->callNext();
 	};
 
 	callVoidForward(RH_SV_UpdatePausedHUD, original);

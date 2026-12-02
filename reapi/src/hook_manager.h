@@ -20,3 +20,7 @@ private:
 };
 
 extern CHookManager g_hookManager;
+
+// Bumped on every hook-list clear, so a hookchain call can tell its handlers
+// were torn down and re-registered while its original was running.
+extern unsigned int g_hookClearGeneration;

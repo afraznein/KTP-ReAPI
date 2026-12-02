@@ -199,8 +199,21 @@ C_DLLEXPORT int AMXX_Detach()
 	return AMXX_OK;
 }
 
+// Printed every map, not just at boot, because the wave verify greps the console for it:
+// the module stays loaded, and every rh_* native and ReHLDS hook (rh_set_server_pause too) is a no-op.
+static void WarnIfReHLDSUnavailable()
+{
+	if (api_cfg.hasReHLDS())
+		return;
+
+	UTIL_ServerPrint("[ReAPI] FATAL: engine API mismatch -- ReHLDS natives and hooks are disabled; rh_set_server_pause will not pause the server\n");
+	AMXX_Log("FATAL: engine API mismatch -- ReHLDS natives and hooks are disabled");
+}
+
 C_DLLEXPORT int AMXX_PluginsLoaded()
 {
+	WarnIfReHLDSUnavailable();
+
 	int iFwd = g_amxxapi.RegisterForward("__reapi_version_check", ET_IGNORE, FP_CELL, FP_CELL, FP_DONE);
 	g_amxxapi.ExecuteForward(iFwd, REAPI_VERSION_MAJOR, REAPI_VERSION_MINOR);
 
@@ -233,6 +246,9 @@ C_DLLEXPORT void AMXX_PluginsUnloading()
 	// ED_Free hook that normally prunes these never fires and a next-map entity
 	// recycled onto the same address would dispatch last map's callback.
 	EntityCallbackDispatcher().DeleteAllCallbacks();
+
+	// Runs at every map change in extension mode, which is where the once-per-map warning comes from.
+	WarnIfReHLDSUnavailable();
 }
 
 NOINLINE void AMXX_Log(const char *fmt, ...)

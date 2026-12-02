@@ -1,6 +1,7 @@
 #pragma once
 
 extern char g_szMapName[32];
+extern bool g_bMapNameOverridden;
 extern playermove_t* g_pMove;
 extern int gmsgSendAudio;
 extern int gmsgStatusIcon;

@@ -208,6 +208,8 @@ native CheckVisibilityInOrigin(const ent, Float:origin[3], CheckVisibilityType:t
 *
 * @param mapname    New map name.
 *
+* @note             The real name is put back at the next map change, restart or reload.
+*
 * @noreturn
 */
 native rh_set_mapname(const mapname[]);
