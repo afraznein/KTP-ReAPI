@@ -17,7 +17,7 @@
 #    make
 #----------------------------------------
 
-cmake_minimum_required(VERSION 3.1)
+cmake_minimum_required(VERSION 3.5...3.28)
 project(reapi CXX)
 
 option(DEBUG "Build with debug information." OFF)
