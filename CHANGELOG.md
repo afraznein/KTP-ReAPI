@@ -6,7 +6,31 @@ This changelog includes both KTP fork changes and upstream ReAPI history.
 
 ## KTP Fork Releases
 
-### [Unreleased] — `5.29.0.368-ktp`
+### [Unreleased] — `5.29.0.369-ktp`
+
+**Changed**
+- **A refused ReHLDS handshake is now loud.** The module still loads, but prints
+  `[ReAPI] FATAL: engine API mismatch` to the server console (and the AMXX log) on every
+  map, so the wave verify can grep for it. Plugins check with the existing `is_rehlds()`.
+- **Post handlers on `RH_Host_Changelevel_f` no longer run after a map change that went
+  through.** The whole change, including the hook clear and the new map's `plugin_init`,
+  happens inside the hook's original call, so the post list held the new map's handlers and
+  they ran with the old map's arguments. Any hookchain call whose handlers were cleared
+  during its original now skips its post loop. No fleet plugin registers a post handler
+  there. `RH_SV_ActivateServer` is unaffected: KTPAMXX's own activation hook is outermost
+  and reloads plugins after reapi's chain returns.
+- **`SV_UpdatePausedHUD` now calls `chain->callNext()`**, so an engine-side subscriber
+  registered after reapi is no longer skipped. One indirect call per paused frame.
+
+**Fixed**
+- **`rh_set_mapname` is undone at the next map change, restart or reload.** The restore
+  was Metamod-only (`ResetGlobalState`); extension mode now does it from an
+  `SV_InactivateClients` hook, so `restart` no longer tries to load the fake name. No fleet
+  plugin calls it.
+- **Extension-mode shutdown undoes the VTC and ReGameDLL registrations** the Metamod
+  detach path already removed. Inert on DoD, which has neither.
+
+### [5.29.0.368-ktp] - 2026-08-26
 
 **Changed**
 - **`REHLDS_API_VERSION_MINOR` 15 → 16, mirroring KTP-ReHLDS.** The fork's
@@ -21,8 +45,10 @@ This changelog includes both KTP fork changes and upstream ReAPI history.
   — `minorVersion < REHLDS_API_VERSION_MINOR`, `mod_rehlds_api.cpp:68` — is
   one-directional, firing only when the *engine* is behind.
 
-  So this bump buys exactly one thing: a reapi built at 16 now **refuses to load** on an
-  engine still at 15, instead of corrupting silently. The reverse (engine 16, reapi 15)
+  So this bump buys exactly one thing: a reapi built at 16 now **refuses the ReHLDS
+  handshake** on an engine still at 15, instead of corrupting silently. The module still
+  loads, with every `rh_*` native and ReHLDS hook disabled (corrected in `.369`, which also
+  makes the refusal loud). The reverse (engine 16, reapi 15)
   still loads silently, which is why **the sanctioned activation order is modules-first.**
 
   ⚠️ **This changes the binary** — unlike the build/CI work below, the constant is
@@ -36,8 +62,9 @@ This changelog includes both KTP fork changes and upstream ReAPI history.
   with `.368`.
 
   ⚠️ **`.368` may not ship alone.** Engine + KTPAMXX core + reapi + DODX stage together
-  and swap at one nightly restart; a reapi-only wave onto the 15 engine is now a
-  refuse-to-load, which in extension mode means the module simply does not come up.
+  and swap at one nightly restart; a reapi-only wave onto the 15 engine now loads with
+  ReHLDS natives and hooks disabled, so `rh_set_server_pause` does nothing and `.tech`
+  stops pausing.
 
 Below this line: build and CI only — **no version bump and no new binary.** `reapi_ktp_i386.so` rebuilds
 to `ea5f1801a98650f1c7e20a4636b39685`, byte-identical to the `.366`+`.367` artifact, which
