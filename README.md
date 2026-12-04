@@ -36,6 +36,8 @@ Extension mode is always on in this fork — `REAPI_NO_METAMOD` is defined uncon
 **Metamod hooks replaced with ReHLDS equivalents:**
 - `ServerActivate_Post` -> `SV_ActivateServer` hookchain
 - `OnFreeEntPrivateData` -> `ED_Free` hookchain
+- `ServerDeactivate_Post` hook clear -> KTPAMXX's `AMXX_PluginsUnloading()` call at
+  `SV_InactivateClients`; reapi's own `SV_InactivateClients` hook undoes `rh_set_mapname`
 
 **Engine functions obtained from KTPAMXX:**
 ```cpp
@@ -65,7 +67,8 @@ globalvars_t* pGlobals = g_amxxapi.GetGlobalVars();
 |              KTP-ReAPI (Extension Mode)                    |
 |  - Defines REAPI_NO_METAMOD                               |
 |  - Stubs Metamod macros                                   |
-|  - Registers ReHLDS hooks (SV_ActivateServer, ED_Free)    |
+|  - Registers ReHLDS hooks (SV_ActivateServer, ED_Free,    |
+|    SV_InactivateClients)                                  |
 +----------------------------+------------------------------+
                              | ReHLDS API (hookchains)
                              v
@@ -147,9 +150,15 @@ never installed. Check it.
 
 **Hookchain registrations are cleared on every map change.** In extension mode
 `AMXX_PluginsUnloading()` and `ExtensionMode_Shutdown()` clear the hook, message,
-and query-file managers, so every registration is dropped per map. Register in
-`plugin_init`; never cache a hook handle across a map change — it is dead on the
-other side. This is a real behavioral difference from Metamod-mode ReAPI.
+and query-file managers, so every registration is dropped per map. KTPAMXX calls
+`AMXX_PluginsUnloading()` at map deactivation (its `SV_InactivateClients` hook),
+before the next map's `plugin_precache`, so a registration lives from the forward
+that made it until the next map change. Register hooks that fire while the map
+loads (`RH_SV_ActivateServer`, the precache and `SV_AddResource` hooks) in
+`plugin_precache`; registered in `plugin_init` they are too late for that map and
+cleared before the next. Runtime hooks go in `plugin_init`. Never cache a hook
+handle across a map change — it is dead on the other side. This is a real
+behavioral difference from Metamod-mode ReAPI.
 
 ---
 

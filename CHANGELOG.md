@@ -30,6 +30,27 @@ This changelog includes both KTP fork changes and upstream ReAPI history.
 - **Extension-mode shutdown undoes the VTC and ReGameDLL registrations** the Metamod
   detach path already removed. Inert on DoD, which has neither.
 
+**Corrected** (2026-12-03, docs only, no binary change)
+- **The `.367` and `.369` entries describe a call point that no longer exists.** Both
+  reason from `modules_callPluginsUnloading()` running inside `KTPAMX_ReloadPlugins()`,
+  after `SV_ActivateServer`'s `callNext()`. Since KTPAMXX #202 it runs at deactivation, in
+  `SV_InactivateClients_RH` after that chain's `callNext()`, before the next map's
+  `plugin_precache`. So `AMXX_PluginsUnloading()` now runs while the old map is torn down
+  and before anything of the new map is published. Above, the `.369` post-skip
+  conclusion still holds (the clear still happens inside `RH_Host_Changelevel_f`'s
+  original), but the clear is no longer part of activation, and `RH_SV_ActivateServer`
+  handlers are now registered in `plugin_precache` or not at all for that map: the list
+  is empty at activation and a `plugin_init` registration is cleared before the next one.
+- **`api_cfg.ServerDeactivate()` stays unported, for a new reason.** The `.367` reason
+  (nulling `g_pGameRules` would strand the new map's pointer) was a property of the old
+  call point and is void: at deactivation nulling it would be safe. It is left out
+  because it does nothing on this platform. `CAPI_Config::ServerDeactivate()` only acts
+  when the ReGameDLL API is present, and DoD has no ReGameDLL, so the call is inert and
+  porting it would change the fleet md5 for no behaviour. Port it if this module ever
+  runs on a ReGameDLL game. `g_pEdicts = nullptr` stays out for a reason that still
+  holds: extension mode republishes it only at activation, so natives called from
+  `plugin_precache` would index from null.
+
 ### [5.29.0.368-ktp] - 2026-08-26
 
 **Changed**
