@@ -232,11 +232,10 @@ C_DLLEXPORT void AMXX_PluginsUnloaded()
 
 C_DLLEXPORT void AMXX_PluginsUnloading()
 {
-	// KTP: Clear all plugin-owned hook state before plugin re-init on map change.
-	// Hookchain callbacks (pre/post vectors) are 100% plugin-owned (registered via
-	// RegisterHookChain native). Plugins will re-register during the upcoming plugin_init.
-	// This also unregisters the engine-level hookchains; they'll be re-registered
-	// on the first RegisterHookChain call per hook.
+	// KTP: Runs at map deactivation (KTPAMXX's SV_InactivateClients hook), before the
+	// next map's plugin_precache. Hookchain callbacks are plugin-owned; plugins
+	// re-register in plugin_precache or plugin_init, and the engine-level hook is
+	// re-registered on the first RegisterHookChain call per hook.
 	g_hookManager.Clear();
 	g_messageHookManager.Clear();
 	g_queryFileManager.Clear();
