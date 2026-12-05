@@ -218,6 +218,7 @@
     <ClInclude Include="..\src\hook_callback.h" />
     <ClInclude Include="..\src\hook_list.h" />
     <ClInclude Include="..\src\main.h" />
+    <ClInclude Include="..\src\mapname.h" />
     <ClInclude Include="..\src\member_list.h" />
     <ClInclude Include="..\src\hook_message_manager.h" />
     <ClInclude Include="..\src\mods\mod_rechecker_api.h" />

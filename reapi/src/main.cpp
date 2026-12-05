@@ -2,7 +2,7 @@
 
 edict_t* g_pEdicts;
 playermove_t* g_pMove;
-char g_szMapName[32] = "";
+char g_szMapName[64] = "";
 bool g_bMapNameOverridden = false;
 int gmsgSendAudio, gmsgStatusIcon, gmsgArmorType, gmsgItemStatus, gmsgBarTime, gmsgBarTime2;
 

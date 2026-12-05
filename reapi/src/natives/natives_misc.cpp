@@ -3607,8 +3607,8 @@ cell AMX_NATIVE_CALL rh_set_mapname(AMX *amx, cell *params)
 
 	char mapbuf[256];
 	const char *mapname = getAmxString(amx, params[arg_mapname], mapbuf);
+	MapName_BeforeOverride(g_RehldsData->GetName());
 	g_RehldsData->SetName(mapname);
-	g_bMapNameOverridden = true;
 #ifndef REAPI_NO_METAMOD
 	g_pFunctionTable->pfnResetGlobalState = ResetGlobalState;
 #endif

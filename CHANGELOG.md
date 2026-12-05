@@ -20,11 +20,23 @@ This changelog includes both KTP fork changes and upstream ReAPI history.
   return still counts, so `HC_SUPERCEDE` from the handler that changed the map still
   skips the original. Not shown to occur on the fleet: in the normal halftime flow the
   buffer holds no second `changelevel` when KTPMatchHandler flushes it.
+- **`rh_set_mapname` called from `plugin_precache` no longer makes the fake name the
+  true one.** Extension mode captured the true name at activation, which runs after
+  `plugin_precache`, so it copied the fake: `rh_get_mapname(MNT_TRUE)` returned it and
+  the next `restart` tried to load a map that does not exist. `rh_set_mapname` now takes
+  the true name from `sv.name` before overwriting it, and activation leaves it alone
+  while an override is in place. The stored name is now 64 bytes like `sv.name`, so a
+  real name longer than 31 characters restores whole. No fleet plugin calls it.
+- **`engset_view` no longer crashes when the ReHLDS handshake failed.** The module stays
+  loaded in that state, but the engine function table pointer was set only after the
+  ReHLDS check, so `engset_view`, which is registered either way, read through a null
+  pointer and took the server down. It is now set first; it does not depend on ReHLDS.
 
 **Added**
 - **`tests/hookchain_clear_test.cpp`**, a host-side test that runs the real dispatch
-  loops from `hook_callback.h` against stub handler lists. The CI Linux job builds and
-  runs it.
+  loops from `hook_callback.h` against stub handler lists, and
+  **`tests/mapname_test.cpp`** for the map-name bookkeeping, now in `mapname.h`. The CI
+  Linux job builds and runs both.
 
 ### [5.29.0.369-ktp] - 2026-12-02 — `3e40532ad30891ea74caf4d0c2aad685`
 

@@ -102,13 +102,15 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y cmake gcc-multilib g++-multilib
 
-      # Runs the real hookchain dispatch loops against stub handler lists; a map
-      # change from inside a handler must not walk the next map's handlers.
-      - name: Hookchain dispatch tests
+      # Host-side tests of the real dispatch loops and map-name bookkeeping, run
+      # against stubs; neither needs an engine.
+      - name: Host-side tests
         run: |
           set -e
           g++ -std=c++14 -Wall -m32 -I reapi/src tests/hookchain_clear_test.cpp -o hookchain_clear_test
           ./hookchain_clear_test
+          g++ -std=c++14 -Wall -m32 -I reapi/src tests/mapname_test.cpp -o mapname_test
+          ./mapname_test
 
       - name: Build
         run: |
