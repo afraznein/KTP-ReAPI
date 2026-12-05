@@ -6,7 +6,27 @@ This changelog includes both KTP fork changes and upstream ReAPI history.
 
 ## KTP Fork Releases
 
-### [Unreleased] — `5.29.0.369-ktp`
+### [Unreleased] — `5.29.0.370-ktp`
+
+**Fixed**
+- **A map change run from inside a hook handler no longer walks the next map's
+  handlers.** If a handler flushes the command buffer (`server_exec()`) while a
+  `changelevel` is queued, the whole map change, including the hook clear and the new
+  map's registrations, runs inside that handler. The pre and post loops then carried on
+  over lists that had been freed and refilled: the next map's handlers ran with this
+  call's arguments, or freed handlers were read when the new list was shorter. Both
+  loops now stop as soon as the clear generation moves, and the post loop is skipped if
+  it moved at any point in the call, not only inside the original. The handler's own
+  return still counts, so `HC_SUPERCEDE` from the handler that changed the map still
+  skips the original. Not shown to occur on the fleet: in the normal halftime flow the
+  buffer holds no second `changelevel` when KTPMatchHandler flushes it.
+
+**Added**
+- **`tests/hookchain_clear_test.cpp`**, a host-side test that runs the real dispatch
+  loops from `hook_callback.h` against stub handler lists. The CI Linux job builds and
+  runs it.
+
+### [5.29.0.369-ktp] - 2026-12-02 — `3e40532ad30891ea74caf4d0c2aad685`
 
 **Changed**
 - **A refused ReHLDS handshake is now loud.** The module still loads, but prints
