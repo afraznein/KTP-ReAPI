@@ -47,6 +47,14 @@ enum ResourceType_t
 
 /**
 * enum EngineFunc
+*
+* @note  KTP extension mode clears every RegisterHookChain registration at each map
+*        change, before the next map's plugin_precache. A registration lasts from the
+*        forward that made it until the next map change. Hooks that fire while the map
+*        loads (RH_SV_ActivateServer, the precache hooks, RH_SV_AddResource,
+*        RH_EV_Precache, RH_GetEntityInit, RH_ED_Alloc for map entities) must be
+*        registered in plugin_precache; registered in plugin_init they miss the load
+*        and are cleared before the next one. Runtime hooks go in plugin_init.
 */
 enum EngineFunc
 {

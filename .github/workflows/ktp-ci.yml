@@ -5,9 +5,9 @@
 # not have. This file is the KTP gate instead, mirroring KTP-ReHLDS/ktp-ci.yml.
 #
 # Three jobs:
-#  - header-drift: rehlds_api.h is manually duplicated between this repo and
-#    KTP-ReHLDS. Vtable drift produces silent wrong-function calls with NO
-#    compile error. KTP-ReHLDS runs the same check, but only on ITS pushes —
+#  - header-drift: rehlds_api.h and rehlds_interfaces.h are manually duplicated
+#    between this repo and KTP-ReHLDS. Vtable drift produces silent
+#    wrong-function calls with NO compile error. KTP-ReHLDS runs the same check, but only on ITS pushes —
 #    so a change made on this side was ungated until this job existed.
 #    Compares against a same-named branch on KTP-ReHLDS when one exists, else its
 #    default branch. The byte-diff is unconditional either way, and the run
@@ -78,14 +78,20 @@ jobs:
           ref: ${{ steps.counterpart.outputs.ref }}
           path: ktprehlds
 
+      # rehlds_interfaces.h carries the IGameClient and IRehldsServer* vtables, so a
+      # stale copy calls the wrong engine method with no compile error either.
       - name: Diff the dual copies
         run: |
-          if diff -u reapi/include/cssdk/engine/rehlds_api.h ktprehlds/rehlds/public/rehlds/rehlds_api.h; then
-            echo "rehlds_api.h copies are byte-identical (KTP-ReHLDS @ ${{ steps.counterpart.outputs.ref }})"
-          else
-            echo "::error::rehlds_api.h has DRIFTED between KTP-ReAPI and KTP-ReHLDS. Vtable drift = silent wrong-function calls at runtime. Hook slots are APPEND-ONLY; sync both copies in the same change window. Compared against KTP-ReHLDS @ ${{ steps.counterpart.outputs.ref }}."
-            exit 1
-          fi
+          rc=0
+          for h in rehlds_api.h rehlds_interfaces.h; do
+            if diff -u "reapi/include/cssdk/engine/$h" "ktprehlds/rehlds/public/rehlds/$h"; then
+              echo "$h copies are byte-identical (KTP-ReHLDS @ ${{ steps.counterpart.outputs.ref }})"
+            else
+              echo "::error::$h has DRIFTED between KTP-ReAPI and KTP-ReHLDS. Vtable drift = silent wrong-function calls at runtime. Vtable slots are APPEND-ONLY; sync both copies in the same change window. Compared against KTP-ReHLDS @ ${{ steps.counterpart.outputs.ref }}."
+              rc=1
+            fi
+          done
+          exit $rc
 
   build-linux:
     name: Linux GCC 32-bit build
