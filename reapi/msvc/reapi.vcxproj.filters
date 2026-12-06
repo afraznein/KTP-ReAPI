@@ -657,6 +657,9 @@
     <ClInclude Include="..\src\main.h">
       <Filter>src</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\mapname.h">
+      <Filter>src</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\mods\mod_reunion_api.h">
       <Filter>src\mods</Filter>
     </ClInclude>
