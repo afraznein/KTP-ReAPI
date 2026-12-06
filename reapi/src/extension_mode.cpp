@@ -111,17 +111,19 @@ void ExtHook_SV_InactivateClients(IRehldsHook_SV_InactivateClients* chain);
 
 bool ExtensionMode_Init()
 {
+	// Set engine function table pointer to g_engfuncs
+	// In Metamod mode, this would point to Metamod's hooked function table
+	// In extension mode, we use the engine functions directly
+	// Set before the ReHLDS check: the module stays loaded without ReHLDS, and
+	// ungated natives such as engset_view call through this table.
+	g_pengfuncsTable = &g_engfuncs;
+
 	// Verify ReHLDS is available - it's required for extension mode
 	if (!api_cfg.hasReHLDS())
 	{
 		UTIL_ServerPrint("[ReAPI] ERROR: Extension mode requires ReHLDS!\n");
 		return false;
 	}
-
-	// Set engine function table pointer to g_engfuncs
-	// In Metamod mode, this would point to Metamod's hooked function table
-	// In extension mode, we use the engine functions directly
-	g_pengfuncsTable = &g_engfuncs;
 
 	// Get game DLL function table from ReHLDS
 	if (g_RehldsFuncs)
@@ -216,14 +218,7 @@ void ExtHook_SV_ActivateServer(IRehldsHook_SV_ActivateServer* chain, int runPhys
 
 	// Get mapname from gpGlobals
 	if (gpGlobals)
-	{
-		const char* mapName = STRING(gpGlobals->mapname);
-		if (mapName && mapName[0])
-		{
-			strncpy(g_szMapName, mapName, sizeof(g_szMapName) - 1);
-			g_szMapName[sizeof(g_szMapName) - 1] = '\0';
-		}
-	}
+		MapName_OnActivate(STRING(gpGlobals->mapname));
 
 	// Initialize ReGameDLL move pointer if available
 	if (api_cfg.hasReGameDLL())
@@ -257,11 +252,8 @@ void ExtHook_ED_Free(IRehldsHook_ED_Free* chain, edict_t* pEdict)
 // from sv.name, which would otherwise still hold the rh_set_mapname value.
 void ExtHook_SV_InactivateClients(IRehldsHook_SV_InactivateClients* chain)
 {
-	if (g_bMapNameOverridden && g_szMapName[0])
-	{
-		g_RehldsData->SetName(g_szMapName);
-		g_bMapNameOverridden = false;
-	}
+	if (const char *realName = MapName_TakeRestore())
+		g_RehldsData->SetName(realName);
 
 	chain->callNext();
 }

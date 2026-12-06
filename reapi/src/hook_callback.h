@@ -164,6 +164,10 @@ NOINLINE void DLLEXPORT _callVoidForward(hook_t* hook, original_t original, f_ar
 	hookCtx->reset();
 	int hc_state = HC_CONTINUE;
 
+	// A map change reached from a handler or from original frees both lists and
+	// refills them for the next map; nothing may iterate them after that.
+	const unsigned int generation = g_hookClearGeneration;
+
 	hook->wasCalled = false;
 
 	for (auto fwd : hook->pre)
@@ -180,12 +184,10 @@ NOINLINE void DLLEXPORT _callVoidForward(hook_t* hook, original_t original, f_ar
 			if (unlikely(ret > hc_state))
 				hc_state = ret;
 
-			if (unlikely(ret == HC_BYPASS))
+			if (unlikely(ret == HC_BYPASS || generation != g_hookClearGeneration))
 				break;
 		}
 	}
-
-	const unsigned int generation = g_hookClearGeneration;
 
 	if (hc_state != HC_SUPERCEDE) {
 		g_hookCtx = nullptr;
@@ -194,8 +196,8 @@ NOINLINE void DLLEXPORT _callVoidForward(hook_t* hook, original_t original, f_ar
 		hook->wasCalled = true;
 	}
 
-	// A map change inside original re-registered the post list for the new map;
-	// those handlers never saw this call's pre phase and its arguments are stale.
+	// After a map change the post list holds the next map's handlers, which never
+	// saw this call's pre phase, and this call's arguments are stale.
 	if (hc_state != HC_BYPASS && generation == g_hookClearGeneration)
 	{
 		for (auto fwd : hook->post)
@@ -206,7 +208,7 @@ NOINLINE void DLLEXPORT _callVoidForward(hook_t* hook, original_t original, f_ar
 				int ret = g_amxxapi.ExecuteForward(fwd->GetFwdIndex(), std::forward<f_args &&>(args)...);
 				hookCtx->ResetId();
 
-				if (unlikely(ret == HC_BREAK || ret == HC_BYPASS))
+				if (unlikely(ret == HC_BREAK || ret == HC_BYPASS || generation != g_hookClearGeneration))
 					break;
 			}
 		}
@@ -240,6 +242,9 @@ NOINLINE R DLLEXPORT _callForward(hook_t* hook, original_t original, f_args&&...
 
 	int hc_state = HC_CONTINUE;
 
+	// See _callVoidForward: a map change frees both lists under the loop.
+	const unsigned int generation = g_hookClearGeneration;
+
 	hook->wasCalled = false;
 
 	for (auto fwd : hook->pre)
@@ -250,11 +255,18 @@ NOINLINE R DLLEXPORT _callForward(hook_t* hook, original_t original, f_args&&...
 			auto ret = g_amxxapi.ExecuteForward(fwd->GetFwdIndex(), std::forward<f_args &&>(args)...);
 			hookCtx->ResetId();
 
+			// fwd is freed once the lists are cleared, so it must not be touched again.
+			const bool cleared = generation != g_hookClearGeneration;
+
 			if (unlikely(ret != HC_SUPERCEDE && ret != HC_BREAK)) {
+				if (unlikely(cleared))
+					break;
 				continue;
 			}
 
 			if (unlikely(!hookCtx->retVal.set)) {
+				if (unlikely(cleared))
+					break;
 				fwd->Error(AMX_ERR_ASSERT, "Can't suppress original function call without new return value set, so you must call SetHookChainReturn.");
 				continue;
 			}
@@ -265,10 +277,11 @@ NOINLINE R DLLEXPORT _callForward(hook_t* hook, original_t original, f_args&&...
 
 			if (unlikely(ret > hc_state))
 				hc_state = ret;
+
+			if (unlikely(cleared))
+				break;
 		}
 	}
-
-	const unsigned int generation = g_hookClearGeneration;
 
 	if (likely(hc_state != HC_SUPERCEDE))
 	{
@@ -307,7 +320,7 @@ NOINLINE R DLLEXPORT _callForward(hook_t* hook, original_t original, f_args&&...
 				auto ret = g_amxxapi.ExecuteForward(fwd->GetFwdIndex(), std::forward<f_args &&>(args)...);
 				hookCtx->ResetId();
 
-				if (unlikely(ret == HC_BREAK))
+				if (unlikely(ret == HC_BREAK || generation != g_hookClearGeneration))
 					break;
 			}
 		}
@@ -337,6 +350,9 @@ R callForward(size_t func, original_t original, f_args&&... args)
 
 	return ret;
 }
+
+// The hook declarations below need the full SDK; the dispatch above is tested on its own.
+#ifndef REAPI_HOOKCHAIN_DISPATCH_ONLY
 
 template<typename T, typename A>
 struct hookdata_t
@@ -622,3 +638,5 @@ void FileConsistencyProcess(IRecheckerHook_FileConsistencyProcess *chain, IGameC
 
 void FileConsistencyFinal(IRecheckerHook_FileConsistencyFinal *chain, IGameClient *cl);
 
+
+#endif // REAPI_HOOKCHAIN_DISPATCH_ONLY
