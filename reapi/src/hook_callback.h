@@ -189,7 +189,9 @@ NOINLINE void DLLEXPORT _callVoidForward(hook_t* hook, original_t original, f_ar
 		}
 	}
 
-	if (hc_state != HC_SUPERCEDE) {
+	// If a handler changed the map, this call belongs to the old one and its
+	// arguments may point into it, so original is skipped too.
+	if (hc_state != HC_SUPERCEDE && likely(generation == g_hookClearGeneration)) {
 		g_hookCtx = nullptr;
 		original(std::forward<f_args &&>(args)...);
 		g_hookCtx = hookCtx;
@@ -283,7 +285,11 @@ NOINLINE R DLLEXPORT _callForward(hook_t* hook, original_t original, f_args&&...
 		}
 	}
 
-	if (likely(hc_state != HC_SUPERCEDE))
+	// See _callVoidForward. Without a return value from a handler original still
+	// has to run, because the caller needs one.
+	const bool mapChanged = generation != g_hookClearGeneration;
+
+	if (likely(hc_state != HC_SUPERCEDE && !(mapChanged && hookCtx->retVal.set)))
 	{
 		g_hookCtx = nullptr;
 		R retVal = original(std::forward<f_args &&>(args)...);
