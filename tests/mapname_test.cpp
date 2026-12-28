@@ -19,6 +19,9 @@ static void ActivateServer() { MapName_OnActivate(sv_name); }
 static void InactivateClients() { if (const char *n = MapName_TakeRestore()) SpawnServer(n); }
 static void SetMapname(const char *fake) { MapName_BeforeOverride(sv_name); SpawnServer(fake); }
 
+static const char *TrueName() { return MapName_True(sv_name); }
+static void ResetMapname() { if (const char *n = MapName_TakeRestore()) SpawnServer(n); }
+
 // restart re-spawns whatever sv.name holds after SV_InactivateClients.
 static void Restart() { InactivateClients(); std::string n = sv_name; SpawnServer(n.c_str()); ActivateServer(); }
 
@@ -88,6 +91,20 @@ int main()
 
 	// After a restore the override is gone and the next activation captures again.
 	Expect(!g_bMapNameOverridden, "restore clears the override");
+
+	// plugin_precache of a later map, no override: the saved name is still the old map's.
+	Reset();
+	SpawnServer("dod_avalanche"); ActivateServer();
+	InactivateClients(); SpawnServer("dod_anzio");
+	Expect(!strcmp(TrueName(), "dod_anzio"), "plugin_precache, no override: MNT_TRUE is the loading map");
+	ResetMapname();
+	Expect(!strcmp(sv_name, "dod_anzio"), "plugin_precache, no override: reset leaves the loading map alone");
+
+	// With an override both still give the real name back.
+	SetMapname("Custom Name");
+	Expect(!strcmp(TrueName(), "dod_anzio"), "plugin_precache override: MNT_TRUE is not the fake");
+	ResetMapname();
+	Expect(!strcmp(sv_name, "dod_anzio") && !g_bMapNameOverridden, "plugin_precache override: reset restores the real map");
 
 	std::printf("%s: %d failure(s)\n", g_failures ? "FAILED" : "OK", g_failures);
 	return g_failures ? 1 : 0;

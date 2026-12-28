@@ -170,6 +170,14 @@ int main()
 	Expect(g_calls == std::vector<int>({1}) && !g_deadCalls,
 		"void: pre handler map change stops the pre loop and skips post", g_calls);
 
+	// The old map's call must not run on the map that replaced it.
+	Setup({1}, {});
+	g_handlers[1] = [](int) { MapChange({11}, {}); return 0; };
+	g_originalCalls = 0;
+	callVoidForward(0, VoidOriginal, 5);
+	Expect(g_calls == std::vector<int>({1}) && g_originalCalls == 0,
+		"void: pre handler map change skips original", g_calls);
+
 	// The next map registers fewer handlers: the old loop would read freed ones.
 	Setup({1, 2, 3}, {});
 	g_handlers[1] = [](int) { MapChange({11}, {}); return 0; };
@@ -204,6 +212,30 @@ int main()
 	callForward<int>(0, IntOriginal, 5);
 	Expect(g_calls == std::vector<int>({1}) && !g_deadCalls,
 		"int: pre handler map change stops the pre loop and skips post", g_calls);
+
+	// Original is skipped once a handler has set the return value.
+	Setup({1}, {});
+	g_handlers[1] = [](int) { g_hookCtx->retVal._integer = 9; g_hookCtx->retVal.set = true; MapChange({11}, {}); return 0; };
+	g_originalCalls = 0;
+	r = callForward<int>(0, IntOriginal, 5);
+	Expect(g_calls == std::vector<int>({1}) && r == 9 && g_originalCalls == 0,
+		"int: pre handler map change with a return value skips original", g_calls);
+
+	// Without one the caller still needs a value, so original runs.
+	Setup({1}, {});
+	g_handlers[1] = [](int) { MapChange({11}, {}); return 0; };
+	g_originalCalls = 0;
+	r = callForward<int>(0, IntOriginal, 5);
+	Expect(g_calls == std::vector<int>({1}) && r == 5 && g_originalCalls == 1,
+		"int: pre handler map change without a return value runs original", g_calls);
+
+	// Control: a return value alone, with no map change, still runs original.
+	Setup({1}, {});
+	g_handlers[1] = [](int) { g_hookCtx->retVal._integer = 9; g_hookCtx->retVal.set = true; return 0; };
+	g_originalCalls = 0;
+	r = callForward<int>(0, IntOriginal, 5);
+	Expect(r == 9 && g_originalCalls == 1,
+		"int: a return value without a map change still runs original", g_calls);
 
 	// HC_SUPERCEDE without a return value set reports through fwd->Error, which is freed.
 	Setup({1, 2}, {});

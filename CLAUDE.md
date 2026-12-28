@@ -13,13 +13,15 @@ wsl bash -c "cd '/mnt/n/Nein_/KTP Git Projects/KTPReAPI' && bash build_linux.sh"
 
 This will:
 1. Build using CMake
-2. Output to `build/`
+2. Output to `build/reapi/reapi_ktp_i386.so`
 3. Auto-stage to `N:\Nein_\KTP Git Projects\KTP DoD Server\serverfiles\dod\addons\ktpamx\modules\`
 
 ## Project Structure
 - `build_linux.sh` - WSL build script
 - `build.sh` - Core CMake build script
 - `reapi/` - Main source directory
+- `tests/` - Host-side tests of the hookchain dispatch loops and the map-name bookkeeping. They need no
+  engine; build and run them with the g++ lines in `.github/workflows/ktp-ci.yml`
 - `build/` - Build output
 
 ## Purpose
@@ -37,6 +39,12 @@ ReAPI fork modified for extension mode operation. Provides engine hooks and forw
 | `RH_SV_Rcon` | RCON command audit logging |
 | `RH_PF_changelevel_I` | Intercept game DLL pfnChangeLevel calls |
 | `RH_Host_Changelevel_f` | Intercept console changelevel commands |
+| `SV_InactivateClients` | Used by the module itself, not offered to plugins: undoes `rh_set_mapname` before a map change |
+
+**Registrations are cleared at every map change** (KTPAMXX calls `AMXX_PluginsUnloading` from its
+`SV_InactivateClients` hook). Register load-time hooks in `plugin_precache` and runtime hooks in
+`plugin_init`, and never keep a handle across a map change. A handler that changes the map ends its own
+call: the remaining handlers are skipped, and so is the original unless the caller still needs a return value.
 
 ## Build Output
 | File | Destination |

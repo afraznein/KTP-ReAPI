@@ -3638,7 +3638,7 @@ cell AMX_NATIVE_CALL rh_get_mapname(AMX *amx, cell *params)
 	switch ((MapNameType)params[arg_type])
 	{
 	case MNT_TRUE:
-		setAmxString(dest, g_szMapName, params[arg_maxlen]);
+		setAmxString(dest, MapName_True(g_RehldsData->GetName()), params[arg_maxlen]);
 		break;
 	case MNT_SET:
 		setAmxString(dest, g_RehldsData->GetName(), params[arg_maxlen]);
@@ -3657,8 +3657,8 @@ cell AMX_NATIVE_CALL rh_get_mapname(AMX *amx, cell *params)
 */
 cell AMX_NATIVE_CALL rh_reset_mapname(AMX *amx, cell *params)
 {
-	g_RehldsData->SetName(g_szMapName);
-	g_bMapNameOverridden = false;
+	if (const char *realName = MapName_TakeRestore())
+		g_RehldsData->SetName(realName);
 #ifndef REAPI_NO_METAMOD
 	g_pFunctionTable->pfnResetGlobalState = nullptr;
 #endif

@@ -6,7 +6,23 @@ This changelog includes both KTP fork changes and upstream ReAPI history.
 
 ## KTP Fork Releases
 
-### [Unreleased] — `5.29.0.370-ktp`
+### [Unreleased] — `5.29.0.371-ktp`
+
+**Changed**
+- **A hook call whose handler changed the map no longer reaches the original function.**
+  `.370` stopped the handler loops in that case but still ran the original, so a
+  `changelevel` hook whose handler flushed a queued `changelevel` went on to queue the old
+  one on the map that had just loaded, from strings owned by the old map. A void call is
+  now skipped. A call that returns a value is skipped only when a handler has set one;
+  otherwise it runs as before, because the caller needs a value. Calls during which no
+  handler changed the map are unaffected.
+
+**Fixed**
+- **`rh_get_mapname(MNT_TRUE)` and `rh_reset_mapname` in `plugin_precache` no longer use the
+  previous map's name.** The saved name is taken at activation, which comes later. Without
+  an override the first now returns the engine's current name and the second does nothing.
+
+### [5.29.0.370-ktp] - 2026-12-09 — `dda211ad96bb5271f74de67352d9af1a`
 
 **Fixed**
 - **A map change run from inside a hook handler no longer walks the next map's
@@ -37,6 +53,13 @@ This changelog includes both KTP fork changes and upstream ReAPI history.
   loops from `hook_callback.h` against stub handler lists, and
   **`tests/mapname_test.cpp`** for the map-name bookkeeping, now in `mapname.h`. The CI
   Linux job builds and runs both.
+- **CI also diffs `rehlds_interfaces.h` against KTP-ReHLDS.** It carries the `IGameClient`
+  and `IRehldsServer*` vtables, and only `rehlds_api.h` was checked. The copy here was
+  behind and is synced.
+
+**Documented**
+- **When hookchain handlers have to be registered.** Registrations are cleared at every map
+  change, so load-time hooks go in `plugin_precache`; `reapi_engine_const.inc` says so.
 
 ### [5.29.0.369-ktp] - 2026-12-02 — `3e40532ad30891ea74caf4d0c2aad685`
 

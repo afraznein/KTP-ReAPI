@@ -30,7 +30,14 @@ inline void MapName_OnActivate(const char *name)
 		MapName_Save(name);
 }
 
-// SV_InactivateClients: the name to put back into sv.name, or nullptr.
+// rh_get_mapname(MNT_TRUE). Without an override sv.name is the real name, and in
+// plugin_precache the saved one is still the previous map's.
+inline const char *MapName_True(const char *current)
+{
+	return (g_bMapNameOverridden || !current) ? g_szMapName : current;
+}
+
+// SV_InactivateClients and rh_reset_mapname: the name to put back into sv.name, or nullptr.
 inline const char *MapName_TakeRestore()
 {
 	if (!g_bMapNameOverridden || !g_szMapName[0])
